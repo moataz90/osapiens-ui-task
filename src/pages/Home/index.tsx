@@ -51,14 +51,14 @@ const Home = () => {
           {t("home.welcome")}
         </Typography>
         <Typography variant="subtitle1" textAlign="center">
-          {t("home.intro")}{" "}
+          <span dangerouslySetInnerHTML={{ __html: t("home.intro") }} />
         </Typography>
         <Typography variant="body2" textAlign="center" color="textSecondary">
           {t("home.sidenote")}
         </Typography>
         <List>
           {issues.map((issue) => (
-            <ListItem>
+            <ListItem key={issue.title}>
               <Typography variant="h5" sx={{ p: 2 }}>
                 {issue.icon}
               </Typography>
