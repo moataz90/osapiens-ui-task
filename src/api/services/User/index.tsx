@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useRef } from "react";
 
 import Store from "./store";
 
@@ -10,9 +10,14 @@ const UserStoreContext = createContext<Store | null>(null);
 
 export const StoreProvider: React.FC = (props) => {
   const { children } = props;
+  const storeRef = useRef<Store | null>(null);
+
+  if (!storeRef.current) {
+    storeRef.current = new Store();
+  }
 
   return (
-    <UserStoreContext.Provider value={new Store()}>
+    <UserStoreContext.Provider value={storeRef.current}>
       {children}
     </UserStoreContext.Provider>
   );

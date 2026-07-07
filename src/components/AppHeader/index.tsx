@@ -1,5 +1,15 @@
-import { Grow, Box, Theme, Toolbar, Typography } from "@mui/material";
+import {
+  Grow,
+  Box,
+  Theme,
+  Toolbar,
+  Typography,
+  FormControl,
+  MenuItem,
+  Select
+} from "@mui/material";
 import MuiAppBar, { AppBarProps as MuiAppBarProps } from "@mui/material/AppBar";
+import { SelectChangeEvent } from "@mui/material/Select";
 import { styled, useTheme } from "@mui/material/styles";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,22 +41,43 @@ const AppBar = styled(MuiAppBar)<AppBarProps>(({ theme }) => ({
 
 const AppHeader = React.forwardRef((props: AppHeaderProps, ref) => {
   const { user, pageTitle } = props;
-  const { t } = useTranslation("app");
+  const { t, i18n } = useTranslation("app");
   const theme = useTheme();
+  const currentLanguage = (i18n.resolvedLanguage || i18n.language || "en")
+    .split("-")[0]
+    .toLowerCase();
 
-  const [count, setCount] = useState(0);
-  const hours = 1;
-  const minutes = hours * 60;
-  const seconds = minutes * 60;
-  const countdown = seconds - count;
-  const countdownMinutes = `${~~(countdown / 60)}`.padStart(2, "0");
-  const countdownSeconds = (countdown % 60).toFixed(0).padStart(2, "0");
+  const totalSeconds = 60 * 60;
+  const [remainingSeconds, setRemainingSeconds] = useState(totalSeconds);
+  const countdownMinutes = `${Math.floor(remainingSeconds / 60)}`.padStart(
+    2,
+    "0"
+  );
+  const countdownSeconds = `${remainingSeconds % 60}`.padStart(2, "0");
 
   useEffect(() => {
-    setInterval(() => {
-      setCount((c) => c + 1);
-    }, 1000);
-  }, []);
+    const countdownEnd = Date.now() + totalSeconds * 1000;
+
+    const updateCountdown = () => {
+      const secondsLeft = Math.max(
+        0,
+        Math.ceil((countdownEnd - Date.now()) / 1000)
+      );
+      setRemainingSeconds(secondsLeft);
+    };
+
+    updateCountdown();
+    const timerId = window.setInterval(updateCountdown, 1000);
+
+    // Prevent duplicate timers in StrictMode and state updates after unmount.
+    return () => {
+      window.clearInterval(timerId);
+    };
+  }, [totalSeconds]);
+
+  const handleLanguageChange = (event: SelectChangeEvent<string>) => {
+    i18n.changeLanguage(event.target.value);
+  };
 
   return (
     <AppBar ref={ref} position="fixed" sx={{ width: "100vw" }}>
@@ -79,10 +110,38 @@ const AppHeader = React.forwardRef((props: AppHeaderProps, ref) => {
               {pageTitle.toLocaleUpperCase()}
             </Typography>
           </Box>
-          <Box sx={{ flex: 1, justifyContent: "flex-end", display: "flex" }}>
+          <Box
+            sx={{
+              flex: 1,
+              justifyContent: "flex-end",
+              display: "flex",
+              alignItems: "center",
+              gap: 1
+            }}
+          >
+            <FormControl size="small" variant="standard">
+              <Select
+                value={currentLanguage}
+                onChange={handleLanguageChange}
+                disableUnderline
+                sx={{
+                  color: theme.palette.common.white,
+                  minWidth: 64,
+                  textAlign: "right",
+                  ".MuiSelect-icon": {
+                    color: theme.palette.common.white
+                  }
+                }}
+              >
+                <MenuItem value="en">EN</MenuItem>
+                <MenuItem value="de">DE</MenuItem>
+              </Select>
+            </FormControl>
             {user && user.eMail && (
               <Grow in={Boolean(user && user.eMail)}>
-                <AvatarMenu user={user} />
+                <Box>
+                  <AvatarMenu user={user} />
+                </Box>
               </Grow>
             )}
           </Box>
